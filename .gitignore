@@ -1,0 +1,12 @@
+# 只追蹤程式與說明文件；資料、輸出、報告檔、競賽文件與保密切結書都不進版本控制
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/LICENSE
+!/requirements.txt
+!/scripts/
+/scripts/__pycache__/
+!/data/
+/data/*
+!/data/README_資料說明.md
