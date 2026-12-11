@@ -83,13 +83,14 @@ python scripts/fetch_plvr.py            # 實價登錄，約 5 分鐘
 python scripts/04_estimate.py           # 輸出 output/tables、output/figures、output/results_summary.json（會重寫整個 json）
 python scripts/04b_extensions.py        # 正向對照、縣市層級推論、深淺水、學習檢定、所得異質性 → table11–13、fig6（json 的 ext）
 python scripts/04c_house_prices.py      # 實價登錄房價 → table14、fig7（json 的 prices）
+python scripts/04d_event_placebo.py     # 假事件檢定 → table18（json 的 placebo）
 python scripts/05_calibrate_theory.py   # 兩種價格、壓力測試、鄉鎮指標 → table7、8、15–17、fig8（json 的 calibration）
 python scripts/build_report.py          # 先執行 make_figures.py 以印刷尺寸重畫報告用圖，再產生報告與 AI 工具使用聲明書（.docx）
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\export_pdf.ps1 "書面研究報告_淹水風險與房貸授信.docx" "AI工具使用聲明書.docx"
 python scripts/pdf_vector_figures.py 書面研究報告_淹水風險與房貸授信.pdf
 python scripts/clean_metadata.py 書面研究報告_淹水風險與房貸授信.docx 書面研究報告_淹水風險與房貸授信.pdf AI工具使用聲明書.docx AI工具使用聲明書.pdf
 ```
-04 會重寫 results_summary.json，所以 04b、04c、05 必須依序在 04 之後執行。
+04 會重寫 results_summary.json，所以 04b、04c、04d、05 必須依序在 04 之後執行。
 報告用的圖由 make_figures.py 依報告實際寬度（文字寬 15.2 cm）、8–9.5 pt 字級畫成 300 dpi PNG 與向量 PDF；估計程式存下的同名圖只是草圖，會被覆寫。
 Word 2010 轉 PDF 最多保留約 200 dpi，所以 pdf_vector_figures.py 會把 PDF 中的圖原位換成向量圖（不影響排版）。
 clean_metadata.py 要最後執行（Word 轉檔會重新寫入作者與產生程式）；它只清除隱藏字元與作者等中繼資料，不改動內容。

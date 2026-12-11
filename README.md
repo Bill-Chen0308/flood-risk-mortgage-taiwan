@@ -48,6 +48,7 @@ python scripts/fetch_plvr.py             # 實價登錄，約 5 分鐘（快取�
 python scripts/04_estimate.py            # 模型一、二與堆疊差異中之差異（會重寫 output/results_summary.json）
 python scripts/04b_extensions.py         # 正向對照、縣市層級推論、深淺水、學習檢定、所得異質性
 python scripts/04c_house_prices.py       # 實價登錄房價，約 8 分鐘
+python scripts/04d_event_placebo.py      # 假事件檢定（事件季提前 8 季），約 1 分鐘
 python scripts/05_calibrate_theory.py    # 理論校準、壓力測試、鄉鎮淹水授信指標
 python scripts/build_report.py           # 繪製報告用圖（make_figures.py）並產生報告 .docx
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\export_pdf.ps1 "書面研究報告_淹水風險與房貸授信.docx" "AI工具使用聲明書.docx"
@@ -55,8 +56,8 @@ python scripts/pdf_vector_figures.py 書面研究報告_淹水風險與房貸授
 python scripts/clean_metadata.py 書面研究報告_淹水風險與房貸授信.docx 書面研究報告_淹水風險與房貸授信.pdf AI工具使用聲明書.docx AI工具使用聲明書.pdf
 ```
 
-04 會重寫整個 `results_summary.json`，所以 04b、04c、05 必須在 04 之後依序執行。
-結果輸出在 `output/tables`（表 1–17 的 CSV）、`output/figures` 與 `output/results_summary.json`；報告中的每個數字都由 `build_report.py` 從這些檔案讀入。
+04 會重寫整個 `results_summary.json`，所以 04b、04c、04d、05 必須在 04 之後依序執行。
+結果輸出在 `output/tables`（表 1–18 的 CSV）、`output/figures` 與 `output/results_summary.json`；報告中的每個數字都由 `build_report.py` 從這些檔案讀入。
 
 | 程式 | 用途 |
 |---|---|
