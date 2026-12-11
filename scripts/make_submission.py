@@ -1,0 +1,204 @@
+"""產生競賽上傳用檔案，存於專案根目錄的「最終結果」資料夾。
+
+依官方「研究成果上傳公告」（2026/11/30），由隊長登入競賽系統，填寫研究題目並上傳：
+  1. 研究成果報告封面
+  2. 研究成果報告正文（正文不可有任何可辨識身分之資訊，如隊伍名稱、隊長／隊員／指導教授姓名、學校名稱／系所／圖像）
+  3. AI 使用聲明書
+  4. 研究重現資料包（Replication Package）連結（非必要，須設定為可下載）
+正文依官網 11/25 更新的「書面研究報告格式範本 - 正文」架構，第 6 節放研究重現資料包連結。
+
+用法（在專案根目錄，04–05 跑完之後）：
+  python scripts/make_submission.py                          # 第 6 節連結先留待補
+  python scripts/make_submission.py --url https://...         # 填入匿名資料包連結，重新產生正文
+  python scripts/make_submission.py --url https://... --forbid 隊名 王小明 某某大學   # 另外檢查這些字串不在正文中
+
+輸出：
+  01_研究成果報告封面.docx      官方封面範本，已填研究主題與題目；團隊資料由團隊填寫後另存 PDF（已存在則不覆寫）
+  02_研究成果報告正文.pdf       可直接上傳（每次重新產生）
+  03_AI使用聲明書.docx          由團隊填寫團隊名稱、日期並簽名後另存 PDF（已存在則不覆寫）
+  03_AI使用聲明書_空白列印用.pdf  若要手寫簽名，可列印此檔填寫簽名後掃描成 PDF
+  04_研究重現資料包_匿名版.zip   不含任何姓名或帳號的程式包，供上傳到可匿名分享的空間
+  上傳清單.md                   上傳步驟與檢查結果
+"""
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import zipfile
+
+import pymupdf
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+OUT = os.path.join(ROOT, '最終結果')
+PY = sys.executable
+BODY, COVER, AI = '書面研究報告_淹水風險與房貸授信', '書面研究報告_封面', 'AI工具使用聲明書'
+EMAIL = re.compile(r'[\w.+-]+@[\w-]+\.[\w.]+')
+PACKAGE = ['README.md', 'LICENSE', 'requirements.txt', os.path.join('data', 'README_資料說明.md')]
+
+
+def run(cmd, env=None):
+    r = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    if r.returncode != 0:
+        sys.exit(f'執行失敗：{" ".join(cmd)}\n{r.stdout}\n{r.stderr}')
+    return r.stdout
+
+
+def build(url):
+    env = dict(os.environ, REPLICATION_URL=url or '', PYTHONIOENCODING='utf-8')
+    run([PY, os.path.join('scripts', 'build_report.py')], env)
+    run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', os.path.join('scripts', 'export_pdf.ps1'),
+         BODY + '.docx', COVER + '.docx', AI + '.docx'])
+    run([PY, os.path.join('scripts', 'pdf_vector_figures.py'), BODY + '.pdf'])
+    run([PY, os.path.join('scripts', 'clean_metadata.py')] + [n + e for n in (BODY, COVER, AI) for e in ('.docx', '.pdf')])
+
+
+def package(path):
+    """匿名版程式包：只含程式與說明，LICENSE 的著作權人改為 The authors。"""
+    files = list(PACKAGE)
+    sd = os.path.join(ROOT, 'scripts')
+    files += [os.path.join('scripts', f) for f in sorted(os.listdir(sd)) if f.endswith(('.py', '.ps1'))]
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
+        for f in files:
+            data = open(os.path.join(ROOT, f), 'rb').read()
+            if f == 'LICENSE':
+                data = re.sub(rb'Copyright \(c\) (\d{4}) .*', rb'Copyright (c) \1 The authors', data)
+            z.writestr('replication_package/' + f.replace(os.sep, '/'), data)
+    return files
+
+
+def identity_strings():
+    """執行時才讀取的身分字串：git 作者與信箱、remote 帳號、本機路徑。不寫死在程式裡，因為本程式也會放進匿名資料包。"""
+    out = []
+    for key in ('user.name', 'user.email'):
+        r = subprocess.run(['git', 'config', key], cwd=ROOT, capture_output=True, text=True, encoding='utf-8')
+        v = r.stdout.strip()
+        out += [v, v.split('@')[0]] if v else []
+    r = subprocess.run(['git', 'remote', '-v'], cwd=ROOT, capture_output=True, text=True, encoding='utf-8')
+    out += re.findall(r'//([^@/\s]+)@', r.stdout) + re.findall(r'github\.com[/:]([^/\s]+)/', r.stdout)
+    out += [os.path.dirname(ROOT), os.path.expanduser('~')]
+    return sorted({x for x in out if x and len(x) >= 4})
+
+
+def scan_text(text, forbid):
+    low = text.lower()
+    return [w for w in forbid if w.lower() in low]
+
+
+def check_body(pdf, forbid):
+    d = pymupdf.open(pdf)
+    text = ''.join(p.get_text() for p in d)
+    links = [l['uri'] for p in d for l in p.get_links() if l.get('uri')]
+    hits = scan_text(text + ' '.join(links), forbid) + sorted(set(EMAIL.findall(text)))
+    meta = {k: v for k, v in d.metadata.items() if v and k not in ('format', 'encryption')}
+    # 正文頁數：參考文獻之前的頁數（參考文獻與附錄不計）
+    ref_page, ref_y = None, None
+    for i, p in enumerate(d):
+        r = p.search_for('5. 參考文獻')
+        if r:
+            ref_page, ref_y = i, r[0].y0
+            break
+    pages = (ref_page + (1 if ref_y > 120 else 0)) if ref_page is not None else len(d)
+    return {'pages_total': len(d), 'pages_body': pages, 'hits': hits, 'meta': meta, 'links': links,
+            'placeholder': '連結待補' in text}
+
+
+def check_zip(path, forbid):
+    hits = {}
+    with zipfile.ZipFile(path) as z:
+        for n in z.namelist():
+            t = z.read(n).decode('utf-8', 'replace')
+            h = scan_text(t, forbid) + sorted(set(EMAIL.findall(t)))
+            if h:
+                hits[n] = h
+    return hits
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--url', default=os.environ.get('REPLICATION_URL', ''), help='匿名研究重現資料包的連結')
+    ap.add_argument('--forbid', nargs='*', default=[], help='另外檢查不可出現在正文的字串（隊名、姓名、學校等）')
+    a = ap.parse_args()
+    forbid = identity_strings() + a.forbid
+    os.makedirs(OUT, exist_ok=True)
+    print('產生報告、轉 PDF、換向量圖、清除中繼資料……', flush=True)
+    build(a.url)
+
+    shutil.copyfile(os.path.join(ROOT, BODY + '.pdf'), os.path.join(OUT, '02_研究成果報告正文.pdf'))
+    shutil.copyfile(os.path.join(ROOT, AI + '.pdf'), os.path.join(OUT, '03_AI使用聲明書_空白列印用.pdf'))
+    kept = []
+    for src, dst in [(COVER + '.docx', '01_研究成果報告封面.docx'), (AI + '.docx', '03_AI使用聲明書.docx')]:
+        if os.path.exists(os.path.join(OUT, dst)):
+            kept.append(dst)  # 團隊可能已填寫，不覆寫
+        else:
+            shutil.copyfile(os.path.join(ROOT, src), os.path.join(OUT, dst))
+    zp = os.path.join(OUT, '04_研究重現資料包_匿名版.zip')
+    files = package(zp)
+
+    body = check_body(os.path.join(OUT, '02_研究成果報告正文.pdf'), forbid)
+    zhits = check_zip(zp, forbid)
+    if a.url and 'github.com' in a.url.lower():
+        body['hits'].append('連結是 GitHub 網址，帳號名稱可能可辨識身分')
+
+    ok = not body['hits'] and not body['meta'] and not zhits and body['pages_body'] <= 12
+    lines = [
+        '# 前瞻金融研究競賽：研究成果上傳清單',
+        '',
+        '上傳期間：2026/12/1（二）～12/21（一）23:59，由隊長登入競賽系統「專區主頁／研究成果資料上傳」。',
+        '',
+        '## 系統欄位',
+        '',
+        f'- 研究題目：{_title()}',
+        f'- 研究重現資料包連結：{a.url or "（尚未提供；見下方第 4 項）"}',
+        '',
+        '## 上傳檔案',
+        '',
+        '| 上傳項目 | 檔案 | 狀態 |',
+        '|---|---|---|',
+        '| 研究成果報告封面 | 01_研究成果報告封面.docx | 待團隊填寫團隊名稱、學校、成員姓名／科系／年級、指導教授後，於 Word「另存新檔」為 PDF 再上傳 |',
+        f'| 研究成果報告正文 | 02_研究成果報告正文.pdf | {"可直接上傳" if a.url else "第 6 節連結待補；取得匿名連結後以 --url 重新產生"}（正文 {body["pages_body"]} 頁，全檔 {body["pages_total"]} 頁含參考文獻與附錄） |',
+        '| AI 使用聲明書 | 03_AI使用聲明書.docx | 待團隊填寫團隊名稱、日期，隊長與隊員簽名後另存 PDF 再上傳。要手寫簽名的話，可列印 03_AI使用聲明書_空白列印用.pdf，填寫簽名後掃描成一個 PDF |',
+        '| 研究重現資料包（非必要） | 04_研究重現資料包_匿名版.zip | 上傳到可匿名分享的空間，取得「知道連結者皆可下載」的連結 |',
+        '',
+        '## 第 4 項：匿名資料包連結',
+        '',
+        '正文不可出現可辨識身分的資訊，因此不使用掛在個人帳號下的 GitHub repo。請把 04_研究重現資料包_匿名版.zip 上傳到下列任一處：',
+        '',
+        '- OSF（osf.io）：建立專案並上傳 zip，在 Settings → View-only Links 建立連結並勾選 Anonymize，取得的連結不會顯示成員姓名（建議）。',
+        '- Google 雲端硬碟：用顯示名稱不含本名的帳號上傳，共用設定為「知道連結的任何人」可檢視（可下載）。',
+        '',
+        '取得連結後，在專案根目錄執行（把網址換成實際連結）：',
+        '',
+        '```',
+        'python scripts/make_submission.py --url https://（匿名連結） --forbid （隊名） （成員姓名） （學校）',
+        '```',
+        '',
+        '這會重新產生 02_研究成果報告正文.pdf（第 6 節填入連結）並重跑檢查；已填寫的 01、03 不會被覆寫。',
+        '',
+        '## 自動檢查結果',
+        '',
+        f'- 正文頁數（不含參考文獻與附錄）：{body["pages_body"]} 頁（規定 8–12 頁）',
+        f'- 正文 PDF 中繼資料：{"已清除" if not body["meta"] else body["meta"]}',
+        f'- 正文可辨識身分字串（git 作者、信箱、帳號、本機路徑{"與 --forbid 字串" if a.forbid else ""}）：{"未發現" if not body["hits"] else "、".join(body["hits"])}',
+        f'- 資料包可辨識身分字串：{"未發現" if not zhits else zhits}',
+        f'- 資料包內容：{len(files)} 個檔案（程式、README、LICENSE、requirements.txt、資料說明；不含原始資料）',
+        f'- 正文內的連結：{"、".join(body["links"]) if body["links"] else "無"}',
+        '',
+        '團隊姓名、學校、隊名等字串只有在執行時以 --forbid 提供才會檢查；上傳前請再自行瀏覽正文一次。',
+    ]
+    if kept:
+        lines += ['', f'注意：{"、".join(kept)} 已存在，未覆寫（保留團隊已填寫的內容）。']
+    open(os.path.join(OUT, '上傳清單.md'), 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
+    print('\n'.join(lines[-14:]))
+    print('\n全部檢查通過' if ok else '\n有項目需要處理，見上傳清單.md')
+
+
+def _title():
+    src = open(os.path.join(ROOT, 'scripts', 'build_report.py'), encoding='utf-8').read()
+    return re.search(r"^TITLE = '([^']+)'", src, re.M).group(1)
+
+
+if __name__ == '__main__':
+    sys.stdout.reconfigure(encoding='utf-8')
+    main()

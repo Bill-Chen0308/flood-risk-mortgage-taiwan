@@ -20,7 +20,10 @@ TAB = os.path.join(ROOT, 'output', 'tables')
 FIG = os.path.join(ROOT, 'output', 'figures')
 TPL = os.path.join(ROOT, '競賽文件', '書面研究報告格式範本-正文.docx')
 TITLE = '淹水風險有被定價嗎？台灣房貸授信條件與洪災衝擊之實證研究'
-REPO_URL = 'https://github.com/Bill-Chen0308/flood-risk-mortgage-taiwan'
+# 研究重現資料包的匿名連結：正文不得有可辨識身分的資訊，因此不寫入個人 GitHub 網址，改由環境變數提供
+REPLICATION_URL = os.environ.get('REPLICATION_URL', '').strip()
+COVER_TPL = os.path.join(ROOT, '競賽文件', '書面研究報告格式範本-封面.docx')
+TOPIC = '金融市場信用風險管理'  # 官網公布的研究主題名稱
 S = json.load(open(os.path.join(ROOT, 'output', 'results_summary.json'), encoding='utf-8'))
 E, C, P = S['ext'], S['calibration'], S['prices']
 
@@ -121,19 +124,6 @@ def exk(ex, v, y, ctrl='所得、戶數 × 房型'):
 
 
 # =====================================================================
-def cover(R):
-    R.para('「前瞻金融研究競賽」', size=20, bold=True, align='center', indent=False, space_after=0)
-    R.para('參賽作品封面', size=20, bold=True, align='center', indent=False, space_after=36)
-    for lab, val in [('研究主題', '金融市場信用風險管理（金融聯合徵信中心）'), ('研究題目', TITLE),
-                     ('團隊名稱', '＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿')]:
-        R.para(f'{lab}：{val}', size=14, indent=False, space_after=18)
-    R.para('團隊成員：', size=14, indent=False, space_after=6)
-    R.para('學校：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿', size=12, indent=False, space_after=6)
-    for _ in range(4):
-        R.para('姓名：＿＿＿＿＿＿＿＿　科系：＿＿＿＿＿＿＿＿　年級：＿＿＿＿', size=12, indent=False, space_after=6)
-    R.para('指導教授：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿', size=14, indent=False, space_after=6)
-
-
 def abstract(R):
     cal = N['cal']
     land = exk('land', 'e_l', 'ltv_weighted')
@@ -146,13 +136,15 @@ def abstract(R):
         f'利率差異不到 1 個基點；四次洪災後未見授信收縮或重新定價，{PRICE_ABSTRACT}'
         f'理論校準顯示，放款機構因淹水增加的預期損失每年約 {C["lender_total_wan"]:.0f} 萬元，屋主約 {C["owner_total_m"] / 100:.1f} 億元；'
         f'風險集中在深水區、成數高於零損失上限的透天厝貸款（約 {cal["透天厝"]["其中成數高於上限（億元）"]:.0f} 億元）。'
-        f'據此提出鄉鎮淹水授信指標與擔保品壓力測試。', size=12)
+        f'據此建議聯徵中心按季發布鄉鎮淹水授信指標，金融機構將 1 公尺以上的淹水深度納入透天厝的鑑價與成數標準，'
+        f'監理機關的氣候情境分析則聚焦深水、違約與房價下跌同時發生的尾端情境。', size=12)
     R.para('關鍵詞：實體氣候風險、房貸授信、擔保品價值、三重差分、堆疊差異中之差異、氣候壓力測試', size=12, indent=False)
 
 
 # =====================================================================
 def intro(R):
-    R.heading('1. 緒論', 1)
+    R.heading('1. 問題定義', 1)
+    R.heading('1.1 研究動機與問題', 2)
     R.para('台灣每年面臨颱風與豪雨威脅，2024 年凱米颱風（7 月下旬）與康芮颱風（10 月底）即在高雄、臺南等地造成大範圍淹水。'
            '洪災影響房貸信用風險的管道有二：一是借款人所得中斷與修繕支出，提高違約機率（PD）；二是房屋毀損與「易淹水」的區位標籤，'
            '降低擔保品價值並提高違約損失率（LGD）。聯徵中心在本競賽說明會指出，氣候的實體與轉型風險已實質影響還款能力，'
@@ -164,7 +156,7 @@ def intro(R):
            '可以用「鄉鎮 × 季」固定效果吸收地方需求、景氣與災害的共同衝擊，只留下與擔保品受災程度相關的差異。'
            '我們另以所得與建物類別作為正向對照，確認此設計能偵測到放款機構確實會定價的風險；以 2021、2023、2024、2025 年四次洪災的'
            '堆疊差異中之差異檢驗災後反應；並以實價登錄在同樣的設計下檢驗房價，以區分放款機構未反應與擔保品價值本身未反映淹水風險兩種解釋。')
-    R.para('本研究的貢獻有四。第一，全部使用政府開放資料與聯徵公開查詢統計，結果可完整重現（附錄 E）；淹水曝險以村里戶數加權，'
+    R.para('本研究的貢獻有四。第一，全部使用政府開放資料與聯徵公開查詢統計，結果可完整重現（第 6 節、附錄 E）；淹水曝險以村里戶數加權，'
            '反映住宅實際所在位置，而非土地面積。第二，在識別上加入正向對照、縣市層級的野生群聚拔靴法與縣市內隨機化推論，'
            '降低空間相關造成誤判的可能，並以多重檢定校正評估證據強度。第三，以實價登錄提供擔保品價值的市場證據，並比較同一房型中'
            '一樓與樓上的單價，檢驗淹水風險的資本化。第四，把放款機構模型代入實際資料，分別估算屋主的預期淹水損失與放款機構的預期信用損失，'
@@ -172,7 +164,7 @@ def intro(R):
 
 
 def literature(R):
-    R.heading('2. 文獻回顧', 1)
+    R.heading('1.2 文獻回顧與本研究定位', 2)
     R.para('在不動產價格方面，Bernstein, Gustafson, and Lewis (2019) 發現暴露於海平面上升風險的房屋售價較低；'
            'Baldauf, Garlappi, and Yannelis (2020) 指出折價程度取決於當地居民對氣候變遷的信念；Bakkensen and Barrage (2022) 以信念異質性解釋'
            '沿海房價對淹水風險反應不足。洪災事件本身也會影響房價：Ortega and Taṣpınar (2018) 發現珊迪颶風後受災房屋價格持續下跌，'
@@ -188,8 +180,8 @@ def literature(R):
 
 
 def method(R):
-    R.heading('3. 研究方法', 1)
-    R.heading('3.1 理論架構', 2)
+    R.heading('2. 執行方法與資料說明', 1)
+    R.heading('2.1 理論架構', 2)
     R.para('考慮一期房貸模型。借款人以價值 V 的房屋擔保借款 L = θV（θ 為核貸成數）。鄉鎮 i 每年發生淹水 0.5–1 公尺與 1 公尺以上的機率分別為 q₁、q₂；'
            '無淹水時違約機率為 π₀，淹水時為 π₁ > π₀；淹水使擔保品價值降為 (1 − δₛ)V，δₛ 依深度與建物類別而異；處分成本比例為 c，市場完全競爭：')
     R.equation('LGDₛ(θ) = max{0, 1 − (1 − c)(1 − δₛ)/θ}', 1)
@@ -199,7 +191,7 @@ def method(R):
            '因此透天厝強於公寓、公寓強於電梯大廈；P4 若放款機構以貝氏方式更新淹水機率，洪災後受災與條件相似的高風險地區都應重新定價；'
            'P5 當 θ ≤ (1 − c)(1 − δₛ)，LGDₛ = 0，即使屋主預期損失 D 很大，放款機構的加價也趨近於零，因此加價只應出現在成數高於零損失上限 (1 − c)(1 − δₛ) 的貸款，'
            '在本文參數下即深度淹水地區的透天厝。')
-    R.heading('3.2 實證模型', 2)
+    R.heading('2.2 實證模型', 2)
     R.para('**模型一：事前定價（P1–P3）。**令 Yᵢᵦₜ 為鄉鎮 i、建物類別 b、季 t 的核貸成數、鑑估成數（百分點）或利率（基點），'
            'Tᵦ、Aᵦ 為透天厝與公寓（對照組為電梯大廈），Eᵢ 為標準化的淹水曝險：', keep=True)
     R.equation('Yᵢᵦₜ = θ_T·Eᵢ·Tᵦ + θ_A·Eᵢ·Aᵦ + Xᵢ′Γᵦ + μᵢₜ + κ_c(i)ᵦₜ + εᵢᵦₜ', 3)
@@ -215,7 +207,7 @@ def method(R):
     R.para('**模型三：擔保品價值（實價登錄）。**以交易為單位，被解釋變數為扣除車位後的 ln 單價，在式 (3) 的固定效果之外，控制房型 × 屋齡級距、'
            '房型 × 樓層級距與房型別的面積斜率。另一設計只用有樓層的建物（公寓、電梯大廈），在同鄉鎮、同房型、同季內比較一樓與樓上：'
            '一樓直接暴露於淹水、樓上不會，因此 Eᵢ × 一樓 的係數衡量淹水風險的資本化，且不受鄉鎮整體需求的干擾。洪災後的房價則以與模型二相同的堆疊設計估計。')
-    R.heading('3.3 統計推論與識別威脅', 2)
+    R.heading('2.3 統計推論與識別威脅', 2)
     R.para('淹水曝險在空間上高度相關，鄉鎮群聚標準誤可能低估不確定性。主要係數因此另報告：（1）以 22 個縣市為群聚的標準誤；'
            '（2）縣市層級野生群聚拔靴法（限制型、Webb 六點權重、9,999 次），因固定效果皆巢狀於縣市內，先以 Frisch–Waugh–Lovell 定理消去；'
            '（3）縣市內隨機化推論：把淹水曝險在同縣市的鄉鎮間隨機重新分配 1,000 次；並以 Benjamini–Hochberg 法控制多重檢定的偽發現率。'
@@ -224,7 +216,7 @@ def method(R):
 
 
 def data(R):
-    R.heading('4. 資料說明', 1)
+    R.heading('2.4 資料說明', 2)
     R.para('表 1 列出全部資料來源，皆可免申請下載；政府資料採政府資料開放授權條款第 1 版，聯徵資料依其網站規定註明來源、不做商業使用。')
     rows = [
         ['新增房貸條件', '財團法人金融聯合徵信中心，住宅貸款統計查詢網', '鄉鎮×建物類別×季，2009Q1–2026Q2'],
@@ -278,8 +270,8 @@ def placebo_text():
 
 
 def results(R):
-    R.heading('5. 實證結果', 1)
-    R.heading('5.1 正向對照：建物類別與所得的定價', 2)
+    R.heading('3. 分析結果與實務應用', 1)
+    R.heading('3.1 正向對照：建物類別與所得的定價', 2)
     R.para(f'淹水係數不顯著，也可能只是設計缺乏檢定力，因此先檢驗放款機構確定會定價的因子。同一鄉鎮同一季內，透天厝的核貸成數比電梯大廈低 {f(-N["gap_ltv"], 2)} 個百分點、'
            f'鑑估成數低 {f(-N["gap_app"], 2)}、利率高 {f(N["gap_rate"], 1)} 個基點（縣市群聚 p 均 < 0.001）；在同縣市同季的鄉鎮間比較中，所得每高 10%，'
            f'利率低 {f(-N["inc10"], 2)} 個基點（縣市群聚 p = {pv(N["inc10_p"])}）。兩種設計都能偵測到這些已知的定價差異。'
@@ -287,7 +279,7 @@ def results(R):
            f'較可能反映土地指標集中的農業與沿海鄉鎮之放款結構；改用戶數加權後為 {f(N["town_hh_rate"], 2)}（縣市群聚 p = {pv(N["town_hh_rate_pc"])}）。'
            f'因此本研究以同鄉鎮同季的房型比較為主要設計（附錄表 B1）。')
 
-    R.heading('5.2 事前定價：淹水風險的反應很小', 2)
+    R.heading('3.2 事前定價：淹水風險的反應很小', 2)
     rows = []
     for ex, lab in [('land', '面積比例'), ('hh', '戶數加權 ≥0.5 m'), ('deep', '戶數加權 ≥1 m')]:
         for y, yl in [('ltv_weighted', '核貸成數'), ('appraisal_to_price', '鑑估成數'), ('rate_bp', '利率（基點）')]:
@@ -325,7 +317,7 @@ def results(R):
            f'依所得分組，深水曝險的成數折價集中在高所得鄉鎮（{f(hi_inc["係數"], 2, True)}，野生拔靴 p = {pv(hi_inc["p：縣市野生群聚拔靴"])}），'
            f'低所得鄉鎮的電梯大廈資料太少，估計不精確（附錄表 B3）。')
 
-    R.heading('5.3 洪災後的授信反應', 2)
+    R.heading('3.3 洪災後的授信反應', 2)
     st = N['stk']
     rows = []
     ys = [('ltv_weighted', 1), ('appraisal_to_price', 1), ('rate', 100), ('ln_n', 1)]
@@ -359,7 +351,7 @@ def results(R):
 
 
 def prices(R):
-    R.heading('5.4 擔保品價值：房價是否反映淹水風險', 2)
+    R.heading('3.4 擔保品價值：房價是否反映淹水風險', 2)
     for line in PRICE_TEXT:
         R.para(line)
     tb = t('table14_house_prices.csv')
@@ -386,7 +378,7 @@ def prices(R):
 
 
 def calibration(R):
-    R.heading('5.5 理論校準：屋主與放款機構的預期損失', 2)
+    R.heading('3.5 理論校準：屋主與放款機構的預期損失', 2)
     cal = N['cal']
     R.para(f'為檢驗放款機構幾乎不加價是否與理性決策矛盾，我們把 2025 年 {C["n_cells"]} 個鄉鎮 × 建物類別資料格的實際核貸成數、利率與戶數加權淹水比例代入式 (1)(2)。'
            f'參數為：500 mm 事件年發生機率 λ = {C["base"]["lam"]}、π₀ = {C["base"]["pi0"] * 100:.1f}%、π₁ − π₀ = {C["base"]["dpi"] * 100:.0f} 個百分點、'
@@ -441,7 +433,7 @@ def calibration(R):
 
 
 def propositions(R):
-    R.heading('5.6 理論命題與實證結果對照', 2)
+    R.heading('3.6 理論命題與實證結果對照', 2)
     l1 = exk('land', 'e_l', 'ltv_weighted')
     rows = [
         ['P1 風險定價', '淹水機率越高，利率越高', f'利率 +0.4–0.6 bp／SD，皆不顯著；理論加價僅 {C["implied_gap_bp_per_sd"]:.3f} bp', '不支持（與理論量級一致）'],
@@ -455,7 +447,7 @@ def propositions(R):
 
 # =====================================================================
 def conclusion(R):
-    R.heading('6. 結論', 1)
+    R.heading('4. 結論與具體建議', 1)
     cal = N['cal']
     R.para('本研究以全國公開授信統計與實價登錄檢驗台灣房貸市場的淹水風險定價，主要發現如下。第一，同一設計能偵測到建物類別與所得的定價，'
            '但淹水風險的反應很小：透天厝核貸成數每標準差低約 0.2 個百分點，利率不到 1 個基點，且在縣市層級推論與多重檢定校正後不穩健。'
@@ -503,7 +495,7 @@ REFS = [
 
 
 def references(R):
-    R.heading('7. 參考文獻', 1)
+    R.heading('5. 參考文獻', 1)
     for r in REFS:
         p = R.para(r, size=10.5, indent=False, space_after=2, line=1.0)
         p.paragraph_format.left_indent = Pt(21)
@@ -514,8 +506,8 @@ AI_ROWS = [
     ['資料蒐集', '撰寫程式查詢聯徵住宅貸款統計查詢網；下載水利署淹水潛勢圖、國科會淹水災點、內政部界線與村里戶數、財政部村里所得、實價登錄等公開資料並建立分析面板',
      'scripts/fetch_*.py、01–03；data/', '重新執行程式；抽查原始網站數值與檔案是否一致'],
     ['實證分析', '撰寫並執行固定效果迴歸、三重差分、堆疊差異中之差異、野生群聚拔靴法、隨機化推論、房價特徵迴歸、理論校準與壓力測試程式',
-     'scripts/04、04b、04c、05；output/', '重新執行程式，核對報告中的每一個數字'],
-    ['研究設計', '提出研究問題、理論模型、識別策略、變數定義與校準參數；參考團隊既有草稿提出延伸分析', '第 3 節、第 5.5 節', '團隊討論後決定採用、修訂或刪除，並能說明理由'],
+     'scripts/04、04b、04c、04d、05；output/', '重新執行程式，核對報告中的每一個數字'],
+    ['研究設計', '提出研究問題、理論模型、識別策略、變數定義與校準參數；參考團隊既有草稿提出延伸分析', '第 2 節、第 3.5 節', '團隊討論後決定採用、修訂或刪除，並能說明理由'],
     ['論文撰寫', '撰寫報告初稿、製作圖表、整理參考文獻與排版', '報告全文、scripts/build_report.py', '逐段審閱改寫；逐篇查核參考文獻原文與書目資訊'],
 ]
 AI_TEXT = [
@@ -546,6 +538,30 @@ def ai_section(R, standalone=False):
     R.para(AI_CLOSE, size=11.5)
     R.para('團隊名稱：＿＿＿＿＿＿＿＿＿＿　日期：　　年　　月　　日', size=12, indent=False, space_after=6)
     R.para('隊長簽名：＿＿＿＿＿＿　隊員簽名：＿＿＿＿＿＿　＿＿＿＿＿＿　＿＿＿＿＿＿', size=12, indent=False)
+
+
+def replication(R):
+    R.heading('6. 分析結果重現資料包連結網址', 1)
+    p = R.para('研究重現資料包：', size=12)
+    if REPLICATION_URL:
+        R.hyperlink(p, REPLICATION_URL, size=12)
+    else:
+        R.rich(p, '（連結待補）', size=12)
+    R.para('資料包為匿名版，內容包含全部分析程式、README 與資料說明；所有資料皆由程式自公開來源自動下載，資料包不隨附原始資料。'
+           '執行順序與環境見附錄 E 與資料包內的 README。', size=12)
+
+
+def cover_doc(path):
+    """以官方封面範本填入研究主題與研究題目；團隊名稱、成員、學校與指導教授留給團隊填寫。"""
+    import docx
+    d = docx.Document(COVER_TPL)
+    for p in d.paragraphs:
+        rs = p.runs
+        if rs and rs[0].text == '研究主題':
+            rs[1].text, rs[2].text, rs[3].text = '：', TOPIC, ''
+        elif rs and rs[0].text == '研究題目':
+            rs[1].text = '：' + TITLE
+    d.save(path)
 
 
 # =====================================================================
@@ -606,12 +622,10 @@ def appendix(R):
     R.table_l('表 D1', '鄉鎮淹水授信指標', ['縣市', '鄉鎮', '新增房貸（億元）', '淹水範圍 %', '屋主損失（百萬元／年）', '放款機構（萬元／年）', '深水貸款（億元）', '高於上限（億元）'],
             rows, widths=[1.5, 1.6, 2.0, 1.8, 2.4, 2.3, 2.1, 2.1], size=8.5)
     R.heading('附錄 E　資料與程式（Replication package）', 2)
-    p = R.para('完整程式公開於 ', size=11)
-    R.hyperlink(p, REPO_URL, size=11)
-    R.rich(p, '（MIT 授權）。所有資料皆由程式自公開來源自動下載，repository 不隨附原始資料。'
+    R.para('完整程式見第 6 節之研究重現資料包（MIT 授權）。所有資料皆由程式自公開來源自動下載，資料包不隨附原始資料。'
            '程式依序為：scripts/fetch_jcic_town_type.py（聯徵鄉鎮 × 建物類別房貸統計，約 1–2 小時）、01_build_flood_risk.py（淹水潛勢、村里戶數加權，約 18 分鐘）、'
            '02_build_flood_events.py（淹水災點對應鄉鎮）、03_build_panel.py（分析面板）、fetch_income.py（村里所得）、fetch_plvr.py（實價登錄）、'
-           '04_estimate.py（模型一、二與堆疊差異中之差異）、04b_extensions.py（正向對照、縣市層級推論、深度競賽、學習檢定、所得異質性）、'
+           '04_estimate.py（模型一、二與堆疊差異中之差異）、04b_extensions.py（正向對照、縣市層級推論、深淺水比較、學習檢定、所得異質性）、'
            '04c_house_prices.py（房價）、04d_event_placebo.py（假事件檢定）、05_calibrate_theory.py（理論校準、壓力測試、鄉鎮指標）、build_report.py（本報告，並呼叫 make_figures.py 繪製報告用圖）。'
            '執行環境為 Python 3.13，套件版本見 requirements.txt（pandas、geopandas、pyfixest、statsmodels、matplotlib、python-docx、pymupdf）。'
            '資料來源與欄位定義見 data/README_資料說明.md。', size=11)
@@ -620,8 +634,6 @@ def appendix(R):
 def build():
     make_figures.main()  # 先以印刷尺寸重畫報告用圖
     R = Report(TPL)
-    cover(R)
-    R.new_section(restart_at=1)
     abstract(R)
     intro(R)
     literature(R)
@@ -630,15 +642,18 @@ def build():
     results(R)
     conclusion(R)
     references(R)
-    ai_section(R)
+    replication(R)
     appendix(R)
     R.page_numbers(-1)
-    out = os.path.join(ROOT, '書面研究報告_淹水風險與房貸授信.docx')
+    out = os.path.join(ROOT, '書面研究報告_淹水風險與房貸授信.docx')  # 正文（不含封面，不得有可辨識身分的資訊）
     R.save(out)
+    cover_doc(os.path.join(ROOT, '書面研究報告_封面.docx'))
     A = Report(os.path.join(ROOT, '競賽文件', 'AI工具使用聲明書範本.docx'))
     ai_section(A, standalone=True)
     A.save(os.path.join(ROOT, 'AI工具使用聲明書.docx'))
     print('輸出：', out)
+    if not REPLICATION_URL:
+        print('注意：未設定 REPLICATION_URL，第 6 節的研究重現資料包連結為待補文字。')
 
 
 if __name__ == '__main__':

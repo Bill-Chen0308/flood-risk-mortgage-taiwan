@@ -32,7 +32,7 @@
 
 - Python 3.13：`pip install -r requirements.txt`
 - 最後的 PDF 轉檔（`export_pdf.ps1`）需要 Windows 與 Microsoft Word；報告與圖使用 Times New Roman 與標楷體。
-- `build_report.py` 以競賽官網下載專區的「書面研究報告格式範本-正文.docx」與「AI工具使用聲明書範本.docx」為底，請放在專案根目錄的 `競賽文件/`（本 repository 不隨附競賽文件）。
+- `build_report.py` 以競賽官網下載專區的「書面研究報告格式範本-正文.docx」「書面研究報告格式範本-封面.docx」與「AI工具使用聲明書範本.docx」為底，請放在專案根目錄的 `競賽文件/`（本 repository 不隨附競賽文件）。正文章節依官網 2026/11/25 更新的正文範本。
 
 ## 執行步驟
 
@@ -50,11 +50,12 @@ python scripts/04b_extensions.py         # 正向對照、縣市層級推論、�
 python scripts/04c_house_prices.py       # 實價登錄房價，約 8 分鐘
 python scripts/04d_event_placebo.py      # 假事件檢定（事件季提前 8 季），約 1 分鐘
 python scripts/05_calibrate_theory.py    # 理論校準、壓力測試、鄉鎮淹水授信指標
-python scripts/build_report.py           # 繪製報告用圖（make_figures.py）並產生報告 .docx
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\export_pdf.ps1 "書面研究報告_淹水風險與房貸授信.docx" "AI工具使用聲明書.docx"
-python scripts/pdf_vector_figures.py 書面研究報告_淹水風險與房貸授信.pdf
-python scripts/clean_metadata.py 書面研究報告_淹水風險與房貸授信.docx 書面研究報告_淹水風險與房貸授信.pdf AI工具使用聲明書.docx AI工具使用聲明書.pdf
+python scripts/make_submission.py --url （匿名資料包連結）   # 產生正文、封面、AI 使用聲明書與匿名資料包，存於「最終結果」
 ```
+
+`make_submission.py` 依序執行 `build_report.py`（繪圖並產生正文、封面與 AI 使用聲明書 .docx）、`export_pdf.ps1`（Word 轉 PDF）、
+`pdf_vector_figures.py`（圖換成向量圖）與 `clean_metadata.py`（清除中繼資料），再把上傳檔案、匿名資料包與上傳清單存到 `最終結果/`，
+並檢查正文頁數與正文中是否出現可辨識身分的字串（競賽規定正文不得有隊名、姓名、學校等資訊）。
 
 04 會重寫整個 `results_summary.json`，所以 04b、04c、04d、05 必須在 04 之後依序執行。
 結果輸出在 `output/tables`（表 1–18 的 CSV）、`output/figures` 與 `output/results_summary.json`；報告中的每個數字都由 `build_report.py` 從這些檔案讀入。
@@ -66,10 +67,11 @@ python scripts/clean_metadata.py 書面研究報告_淹水風險與房貸授信.
 | `report_docx.py` | 報告排版工具（標題、段落、三線表、圖、頁碼） |
 | `pdf_vector_figures.py` | 把 Word 轉出的 PDF 中的圖原位換成向量圖 |
 | `clean_metadata.py` | 清除交件檔案的隱藏字元與作者等中繼資料 |
+| `make_submission.py` | 產生上傳檔案與匿名資料包，並檢查頁數與匿名規定 |
 
 ## AI 工具使用
 
-本研究使用生成式 AI 工具 Claude（Anthropic）協助撰寫資料抓取、計量分析與報告排版程式，以及研究設計與報告初稿；使用內容與團隊的審查方式見書面報告第 8 節「AI 使用聲明書」。
+本研究使用生成式 AI 工具 Claude（Anthropic）協助撰寫資料抓取、計量分析與報告排版程式，以及研究設計與報告初稿；使用內容與團隊的審查方式見另行繳交的「AI 使用聲明書」。
 
 ## 授權
 
