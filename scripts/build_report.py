@@ -171,7 +171,7 @@ def literature(R):
            'Atreya, Ferreira, and Kriesel (2013) 則發現洪災後的折價隨時間消退。')
     R.para('在房貸授信方面，Nguyen, Ongena, Qi, and Sila (2022) 發現美國海平面上升風險較高地區的房貸利率較高；'
            'Keys and Mulder (2020) 觀察到高風險沿海地區的交易量與房貸量相對下滑。災後授信的結論分歧：Cortés and Strahan (2017) 發現銀行在災後'
-           '把資金移往受災地區；Ouazad and Kahn (2022) 發現放款機構在颶風後更傾向把高風險房貸證券化轉出；Garbarino and Guin (2021) 以英國資料指出，'
+           '把資金移往受災地區；Garbarino and Guin (2021) 以英國資料指出，'
            '洪災後放款機構在鑑價與授信條件上的調整並不充分；Gallagher and Hartley (2017) 強調保險與政府補助會緩和災後的家庭信用衝擊。'
            '依 Stiglitz and Weiss (1981) 的信用配給理論，放款機構面對風險上升時可能調整成數與授信量而非利率，因此本研究同時檢驗價格與非價格條件。')
     R.para('既有文獻多以美國或英國的個別貸款資料為主，且集中於海平面上升等長期風險。台灣的洪災以颱風豪雨為主，'
@@ -210,7 +210,7 @@ def method(R):
     R.heading('2.3 統計推論與識別威脅', 2)
     R.para('淹水曝險在空間上高度相關，鄉鎮群聚標準誤可能低估不確定性。主要係數因此另報告：（1）以 22 個縣市為群聚的標準誤；'
            '（2）縣市層級野生群聚拔靴法（限制型、Webb 六點權重、9,999 次），因固定效果皆巢狀於縣市內，先以 Frisch–Waugh–Lovell 定理消去；'
-           '（3）縣市內隨機化推論：把淹水曝險在同縣市的鄉鎮間隨機重新分配 1,000 次；並以 Benjamini–Hochberg 法控制多重檢定的偽發現率。'
+           '（3）縣市內隨機化推論：把淹水曝險在同縣市的鄉鎮間隨機重新分配 1,000 次；並以 Benjamini and Hochberg (1995) 的方法控制多重檢定的偽發現率。'
            '其他威脅的處理：借款人組成以正向對照與鄉鎮特性控制檢驗；聯徵對不到 10 筆的資料格遮蔽數值，我們以「是否被遮蔽」為被解釋變數檢驗洪災是否改變樣本組成；'
            '淹水曝險的衡量誤差以面積比例、戶數加權與深水三種指標並列，並將深水與淺水指標同時放入迴歸，直接檢驗 P5。')
 
@@ -480,7 +480,6 @@ REFS = [
     'Keys, B. J., & Mulder, P. (2020). Neglected no more: Housing markets, mortgage lending, and sea level rise. NBER Working Paper No. 27930.',
     'Nguyen, D. D., Ongena, S., Qi, S., & Sila, V. (2022). Climate change risk and the cost of mortgage credit. Review of Finance, 26(6), 1509–1549.',
     'Ortega, F., & Taṣpınar, S. (2018). Rising sea levels and sinking property values: Hurricane Sandy and New York’s housing market. Journal of Urban Economics, 106, 81–100.',
-    'Ouazad, A., & Kahn, M. E. (2022). Mortgage finance and climate change: Securitization dynamics in the aftermath of natural disasters. Review of Financial Studies, 35(8), 3617–3665.',
     'Stiglitz, J. E., & Weiss, A. (1981). Credit rationing in markets with imperfect information. American Economic Review, 71(3), 393–410.',
     'Webb, M. D. (2023). Reworking wild bootstrap-based inference for clustered errors. Canadian Journal of Economics, 56(3), 839–858.',
     '財團法人金融聯合徵信中心（2026）。住宅貸款統計查詢網。https://member.jcic.org.tw/main_member/MorgageQuery.aspx',
@@ -507,17 +506,17 @@ AI_ROWS = [
      'scripts/fetch_*.py、01–03；data/', '重新執行程式；抽查原始網站數值與檔案是否一致'],
     ['實證分析', '撰寫並執行固定效果迴歸、三重差分、堆疊差異中之差異、野生群聚拔靴法、隨機化推論、房價特徵迴歸、理論校準與壓力測試程式',
      'scripts/04、04b、04c、04d、05；output/', '重新執行程式，核對報告中的每一個數字'],
-    ['研究設計', '提出研究問題、理論模型、識別策略、變數定義與校準參數；參考團隊既有草稿提出延伸分析', '第 2 節、第 3.5 節', '團隊討論後決定採用、修訂或刪除，並能說明理由'],
-    ['論文撰寫', '撰寫報告初稿、製作圖表、整理參考文獻與排版', '報告全文、scripts/build_report.py', '逐段審閱改寫；逐篇查核參考文獻原文與書目資訊'],
+    ['研究設計', '提出研究問題、理論模型、識別策略、變數定義與校準參數；參考團隊既有草稿提出延伸分析（如假事件檢定），並評估團隊成員的其他分析是否納入', '第 1–2 節、第 3.5 節', '團隊討論後決定採用、修訂或刪除，並能說明理由'],
+    ['論文撰寫', '撰寫報告初稿、製作圖表、整理參考文獻並比對書目資料庫；依團隊意見修訂文字；排版、轉 PDF 與清除檔案中繼資料', '報告全文；scripts/build_report.py、make_figures.py 等排版與轉檔程式', '逐段審閱並修訂；逐篇查核參考文獻原文與書目資訊'],
 ]
 AI_TEXT = [
     f'本團隊之參賽作品「{TITLE}」於資料蒐集、實證分析、研究設計與論文撰寫階段，使用生成式 AI 工具 Claude（Anthropic 公司，透過 Claude Code 桌面應用程式使用），'
-    '進行資料抓取與整理程式撰寫、計量分析與理論校準程式撰寫及執行、圖表製作，以及研究設計與報告初稿撰寫。各項使用內容與團隊的審查方式如下表。',
+    '進行資料抓取與整理程式撰寫、計量分析與理論校準程式撰寫及執行、圖表製作、研究設計建議，以及報告初稿撰寫、文字修訂、排版與轉檔。各項使用內容與團隊的審查方式如下表。',
 ]
 AI_BULLETS = [
-    '研究資料：所有研究資料均取自公開來源（聯徵中心、經濟部水利署、國家科學及技術委員會、內政部國土測繪中心、內政部戶政司、內政部地政司、財政部財政資訊中心），'
-    'AI 工具未生成、修改或虛構任何研究資料；全部結果可由附錄 E 所列程式完整重現。',
-    '參考文獻：AI 工具整理之參考文獻，均須由團隊成員逐篇查核原文與書目資訊，未使用虛構文獻。',
+    '研究資料：所有研究資料均由程式自公開來源下載（聯徵中心、經濟部水利署、國家科學及技術委員會、內政部國土測繪中心、內政部戶政司、內政部地政司、財政部財政資訊中心），'
+    '清理與合併步驟都寫在程式中；AI 工具未生成、虛構或以人工方式改動任何資料數值。全部結果可由附錄 E 所列程式重現，各資料的下載日期記載於資料說明。',
+    '參考文獻：AI 工具整理之學術文獻已逐篇比對出版資料庫（Crossref）的書目資訊，均為已出版之真實文獻，並排除已撤稿文獻；文獻內容的引述由團隊成員對照原文查核。',
     '研究判斷：研究設計、模型設定、校準參數與結果詮釋之初稿由 AI 工具提出；團隊成員逐項討論並理解其內容、假設與限制，最終採用與否由團隊自行判斷決定。',
 ]
 AI_CLOSE = ('我們鄭重聲明，所有由 AI 輔助產出之內容，均已由團隊成員親自進行嚴謹的人工審視、事實查核與必要之修訂，確保未違反學術倫理規範。'
@@ -536,8 +535,7 @@ def ai_section(R, standalone=False):
     for b in AI_BULLETS:
         R.bullet(b, size=11.5)
     R.para(AI_CLOSE, size=11.5)
-    R.para('團隊名稱：＿＿＿＿＿＿＿＿＿＿　日期：　　年　　月　　日', size=12, indent=False, space_after=6)
-    R.para('隊長簽名：＿＿＿＿＿＿　隊員簽名：＿＿＿＿＿＿　＿＿＿＿＿＿　＿＿＿＿＿＿', size=12, indent=False)
+    R.para('團隊名稱：＿＿＿＿＿＿＿＿＿＿　日期：　　年　　月　　日', size=12, indent=False)  # 官方範本沒有簽名欄
 
 
 def replication(R):
