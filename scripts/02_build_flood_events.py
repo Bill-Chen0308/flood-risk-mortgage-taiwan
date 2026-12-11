@@ -11,6 +11,7 @@ https://data.gov.tw/dataset/130016
 輸出：data/processed/town_flood_points_year.csv
 """
 import os
+import ssl
 import sys
 import urllib.request
 
@@ -21,6 +22,10 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 GIS = os.path.join(ROOT, 'data', 'raw', 'gis')
 OUT = os.path.join(ROOT, 'data', 'processed')
 URL = 'https://mas.nstc.gov.tw/OPENDATA/GetFile?format=csv&serialno=455&fileodr=1'
+# 國科會開放資料網站只支援 TLS 1.0（ECDHE-RSA-AES256-SHA），Python 3.13 預設拒絕；降低安全等級才能連線，仍驗證憑證
+CTX = ssl.create_default_context()
+CTX.verify_flags &= ~ssl.VERIFY_X509_STRICT
+CTX.set_ciphers('DEFAULT:@SECLEVEL=1')
 
 
 def main():
@@ -28,7 +33,7 @@ def main():
     path = os.path.join(GIS, 'flood_points_5yr.csv')
     if not os.path.exists(path):
         req = urllib.request.Request(URL, headers={'User-Agent': 'Mozilla/5.0'})
-        with urllib.request.urlopen(req, timeout=300) as r, open(path, 'wb') as fh:
+        with urllib.request.urlopen(req, timeout=300, context=CTX) as r, open(path, 'wb') as fh:
             fh.write(r.read())
     pts = pd.read_csv(path, encoding='utf-8-sig')
     pts['group'] = (pts['source'] == '淹水感測').map({True: 'sensor', False: 'reported'})

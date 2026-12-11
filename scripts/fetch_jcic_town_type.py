@@ -25,6 +25,7 @@ import http.cookiejar
 import os
 import random
 import re
+import ssl
 import sys
 import time
 import urllib.parse
@@ -32,6 +33,11 @@ import urllib.request
 from datetime import datetime
 
 URL = 'https://member.jcic.org.tw/main_member/MorgageQuery.aspx'
+
+# Python 3.13 預設開啟 VERIFY_X509_STRICT，部分政府網站憑證缺少 Subject Key Identifier 會被拒；
+# 只關閉嚴格格式檢查，仍驗證憑證鏈與主機名稱
+CTX = ssl.create_default_context()
+CTX.verify_flags &= ~ssl.VERIFY_X509_STRICT
 P = 'ctl00$ContentPlaceHolder1$'
 DEFAULT_TYPES = ['01', '02', '04', '05']  # 公寓、電梯大廈、別墅、透天厝
 FIELDS = {
@@ -53,7 +59,8 @@ LOG_COLS = ['city_code', 'city', 'town_code', 'town', 'type_code', 'type', 'stat
 class Client:
     def __init__(self, delay):
         self.delay = delay
-        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()),
+                                                  urllib.request.HTTPSHandler(context=CTX))
         self.opener.addheaders = [('User-Agent', 'Mozilla/5.0 (academic research; student competition data collection)')]
         self.last = 0.0
 

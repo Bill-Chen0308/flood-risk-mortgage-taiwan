@@ -13,6 +13,7 @@
 """
 import os
 import re
+import ssl
 import sys
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -24,7 +25,13 @@ import pandas as pd
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 RAW = os.path.join(ROOT, 'data', 'raw')
 OUT = os.path.join(ROOT, 'data', 'processed')
+LAST_PERIOD = '2026Q2'  # 樣本最後一季；之後網站新增的季別不納入，使重跑結果與報告一致
 T05_URL = 'https://www.jcic.org.tw/main_ch/fileRename/fileRename.aspx?uid=217&kid=2&fid=551'
+
+# Python 3.13 預設開啟 VERIFY_X509_STRICT，部分政府網站憑證缺少 Subject Key Identifier 會被拒；
+# 只關閉嚴格格式檢查，仍驗證憑證鏈與主機名稱
+CTX = ssl.create_default_context()
+CTX.verify_flags &= ~ssl.VERIFY_X509_STRICT
 # 聯徵把嘉義市、新竹市視為單一行政區；內政部界線分成數個區，合併成同一單位
 MERGED_CITY = {'嘉義市': '10020', '新竹市': '10018'}
 NUM = ['n', 'credit_balance_k', 'line_of_credit_k', 'appraisal_k', 'ltv_mean', 'ltv_median',
@@ -97,6 +104,7 @@ def main():
 
     # 3. 鄉鎮 × 建物類別 × 季
     d = pd.read_csv(os.path.join(RAW, 'jcic_town_type_flow.csv'), encoding='utf-8-sig', dtype=str)
+    d = d[d['period'] <= LAST_PERIOD]
     for c in NUM:
         d[c] = pd.to_numeric(d[c], errors='coerce')  # 「．．．」「－」→ 缺值
     d['county'] = d['city'].map(norm)
@@ -122,11 +130,12 @@ def main():
     t05 = os.path.join(RAW, 'jcic_table05_town_flow.ods')
     if not os.path.exists(t05):
         req = urllib.request.Request(T05_URL, headers={'User-Agent': 'Mozilla/5.0'})
-        with urllib.request.urlopen(req, timeout=300) as r, open(t05, 'wb') as fh:
+        with urllib.request.urlopen(req, timeout=300, context=CTX) as r, open(t05, 'wb') as fh:
             fh.write(r.read())
     t = read_ods_first_table(t05)
     t.columns = ['period', 'county', 'town', 'n', 'credit_balance_k', 'line_of_credit_k', 'appraisal_k',
                  'ltv_mean', 'ltv_median', 'ltv_weighted', 'rate', 'floor_area_m2']
+    t = t[t['period'] <= LAST_PERIOD]
     for c in t.columns[3:]:
         t[c] = to_num(t[c])
     t['county'] = t['county'].map(norm).replace({'桃園縣': '桃園市'})

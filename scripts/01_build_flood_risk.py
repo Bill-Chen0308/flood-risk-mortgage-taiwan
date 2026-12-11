@@ -22,6 +22,7 @@
 輸出：data/processed/town_flood_risk.csv、data/processed/village_flood_risk.csv
 """
 import os
+import ssl
 import sys
 import urllib.request
 import zipfile
@@ -42,6 +43,10 @@ VILL_URL = ('https://www.tgos.tw/tgos/VirtualDir/Product/a04697c8-64db-450a-a105
 HH_FILE = 'village_households_11510.csv'
 HH_URL = ('https://opdadm.moi.gov.tw/api/v1/no-auth/resource/api/dataset/2C7688CB-B505-4D00-B11C-66C4D31B024F/'
           'resource/DB9911DB-8C0A-40AB-8BD1-78A184EDD6FB/download')
+# Python 3.13 預設開啟 VERIFY_X509_STRICT，部分政府網站憑證缺少 Subject Key Identifier 會被拒；
+# 只關閉嚴格格式檢查，仍驗證憑證鏈與主機名稱
+CTX = ssl.create_default_context()
+CTX.verify_flags &= ~ssl.VERIFY_X509_STRICT
 DEPTH = {'d03': [1, 2, 3, 4, 5], 'd05': [2, 3, 4, 5], 'd10': [3, 4, 5]}
 
 
@@ -49,7 +54,7 @@ def fetch(url, path):
     if not os.path.exists(path):
         print('下載', os.path.basename(path), flush=True)
         req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-        with urllib.request.urlopen(req, timeout=600) as r, open(path, 'wb') as fh:
+        with urllib.request.urlopen(req, timeout=600, context=CTX) as r, open(path, 'wb') as fh:
             fh.write(r.read())
 
 
