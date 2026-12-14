@@ -45,9 +45,9 @@ python scripts/02_build_flood_events.py  # 淹水災點對應鄉鎮
 python scripts/03_build_panel.py         # 分析面板
 python scripts/fetch_income.py           # 村里所得（需先有 03 產生的 town_crosswalk.csv）
 python scripts/fetch_plvr.py             # 實價登錄，約 5 分鐘（快取在 %LOCALAPPDATA%/frontier-flood/plvr，可用 PLVR_CACHE 指定）
-python scripts/04_estimate.py            # 模型一、二與堆疊差異中之差異（會重寫 output/results_summary.json）
+python scripts/04_estimate.py            # 模型一、模型二（堆疊差異中之差異）（會重寫 output/results_summary.json）
 python scripts/04b_extensions.py         # 正向對照、縣市層級推論、深淺水、學習檢定、所得異質性
-python scripts/04c_house_prices.py       # 實價登錄房價，約 8 分鐘
+python scripts/04c_house_prices.py       # 模型三：實價登錄房價，約 8 分鐘
 python scripts/04d_event_placebo.py      # 假事件檢定（事件季提前 8 季），約 1 分鐘
 python scripts/05_calibrate_theory.py    # 理論校準、壓力測試、鄉鎮淹水授信指標
 python scripts/make_submission.py --forbid （隊名） （姓名）  # 產生正文、封面、AI 使用聲明書，存於「最終結果」；加 --url （匿名連結）才放連結並產生匿名資料包

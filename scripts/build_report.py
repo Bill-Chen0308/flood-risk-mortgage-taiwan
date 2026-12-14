@@ -683,12 +683,12 @@ def appendix(R):
     R.heading('附錄 E　資料與程式（Replication package）', 2)
     R.para(('完整程式見第 6 節之研究重現資料包（MIT 授權）。所有資料皆由程式自公開來源自動下載，資料包不隨附原始資料。' if REPLICATION_URL else
             '完整程式以 MIT 授權釋出，可經由主辦單位索取（第 6 節）。所有資料皆由程式自公開來源自動下載。') +
-           '程式依序為：scripts/fetch_jcic_town_type.py（聯徵鄉鎮 × 建物類別房貸統計，約 1–2 小時）、01_build_flood_risk.py（淹水潛勢、村里戶數加權，約 18 分鐘）、'
+           '程式皆在 scripts 資料夾，依序為：fetch_jcic_town_type.py（聯徵鄉鎮 × 建物類別房貸統計，約 1–2 小時）、01_build_flood_risk.py（淹水潛勢、村里戶數加權，約 18 分鐘）、'
            '02_build_flood_events.py（淹水災點對應鄉鎮）、03_build_panel.py（分析面板）、fetch_income.py（村里所得）、fetch_plvr.py（實價登錄）、'
-           '04_estimate.py（模型一、二與堆疊差異中之差異）、04b_extensions.py（正向對照、縣市層級推論、深淺水比較、學習檢定、所得異質性）、'
-           '04c_house_prices.py（房價）、04d_event_placebo.py（假事件檢定）、05_calibrate_theory.py（理論校準、壓力測試、鄉鎮指標）、build_report.py（本報告，並呼叫 make_figures.py 繪製報告用圖）。'
-           '執行環境為 Python 3.13，套件版本見 requirements.txt（pandas、geopandas、pyfixest、statsmodels、matplotlib、python-docx、pymupdf）。'
-           '資料來源與欄位定義見 data/README_資料說明.md。', size=11)
+           '04_estimate.py（模型一、模型二）、04b_extensions.py（正向對照、縣市層級推論、深淺水比較、學習檢定、所得異質性）、'
+           '04c_house_prices.py（模型三，實價登錄房價）、04d_event_placebo.py（假事件檢定）、05_calibrate_theory.py（理論校準、壓力測試、鄉鎮指標）、build_report.py（本報告，並呼叫 make_figures.py 繪製報告用圖）。'
+           '執行環境為 Python 3.13，套件版本列於程式所附的 requirements.txt（pandas、geopandas、pyfixest、statsmodels、matplotlib、python-docx、pymupdf）。'
+           '資料來源與欄位定義見程式所附的 data/README_資料說明.md。', size=11)
 
 
 def build():
