@@ -192,9 +192,11 @@ class Report:
             tcpr.append(tb)
 
     # ---- 圖 ----
-    def figure(self, path, title, width_cm=15.0, note=None):
-        self.fig_no += 1
-        cap = self.para(f'圖 {self.fig_no}　{title}', size=10.5, bold=True, indent=False, align='center', space_after=2, keep=True)
+    def figure(self, path, title, width_cm=15.0, note=None, label=None):
+        if label is None:
+            self.fig_no += 1
+            label = f'圖 {self.fig_no}'
+        cap = self.para(f'{label}　{title}', size=10.5, bold=True, indent=False, align='center', space_after=2, keep=True)
         cap.paragraph_format.space_before = Pt(4)
         p = self.doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER

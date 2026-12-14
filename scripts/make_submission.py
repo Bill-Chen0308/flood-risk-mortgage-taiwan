@@ -18,6 +18,7 @@
   03_AI使用聲明書.docx          由團隊填寫團隊名稱與日期後另存 PDF（已存在則不覆寫）
   04_研究重現資料包_匿名版.zip   不含任何姓名或帳號的程式包，供上傳到可匿名分享的空間
   上傳清單.md                   上傳步驟與檢查結果
+團隊把 01、03 填好並另存為同名 PDF 後，上傳清單會核對 PDF 是否已填寫、內容是否與 docx 一致。
 """
 import argparse
 import os
@@ -140,6 +141,11 @@ def main():
         body['hits'].append('連結是 GitHub 網址，帳號名稱可能可辨識身分')
 
     ok = not body['hits'] and not body['meta'] and not zhits and body['pages_body'] <= 12
+    cover = filled_status('01_研究成果報告封面.docx', '01_研究成果報告封面.pdf',
+                          '待團隊填寫團隊名稱、學校、成員姓名／科系／年級、指導教授後，於 Word「另存新檔」為同名 PDF 再上傳')
+    aidecl = filled_status('03_AI使用聲明書.docx', '03_AI使用聲明書.pdf',
+                           '待團隊填寫團隊名稱與日期後，另存同名 PDF 再上傳（官方範本沒有簽名欄）')
+    ready = ok and bool(a.url) and cover[2] and aidecl[2]
     lines = [
         '# 前瞻金融研究競賽：研究成果上傳清單',
         '',
@@ -154,9 +160,9 @@ def main():
         '',
         '| 上傳項目 | 檔案 | 狀態 |',
         '|---|---|---|',
-        '| 研究成果報告封面 | 01_研究成果報告封面.docx | 待團隊填寫團隊名稱、學校、成員姓名／科系／年級、指導教授後，於 Word「另存新檔」為 PDF 再上傳 |',
+        f'| 研究成果報告封面 | {cover[0]} | {cover[1]} |',
         f'| 研究成果報告正文 | 02_研究成果報告正文.pdf | {"可直接上傳" if a.url else "第 6 節連結待補；取得匿名連結後以 --url 重新產生"}（正文 {body["pages_body"]} 頁，全檔 {body["pages_total"]} 頁含參考文獻與附錄） |',
-        '| AI 使用聲明書 | 03_AI使用聲明書.docx | 待團隊填寫團隊名稱與日期後，另存 PDF 再上傳（官方範本沒有簽名欄） |',
+        f'| AI 使用聲明書 | {aidecl[0]} | {aidecl[1]} |',
         '| 研究重現資料包（非必要） | 04_研究重現資料包_匿名版.zip | 上傳到可匿名分享的空間，取得「知道連結者皆可下載」的連結 |',
         '',
         '## 第 4 項：匿名資料包連結',
@@ -176,6 +182,7 @@ def main():
         '',
         '## 自動檢查結果',
         '',
+        f'- 三個上傳檔案：{"皆可直接上傳" if ready else "尚未全部可直接上傳（見上表）"}',
         f'- 正文頁數（不含參考文獻與附錄）：{body["pages_body"]} 頁（規定 8–12 頁）',
         f'- 正文 PDF 中繼資料：{"已清除" if not body["meta"] else body["meta"]}',
         f'- 正文可辨識身分字串（git 作者、信箱、帳號、本機路徑{"與 --forbid 字串" if a.forbid else ""}）：{"未發現" if not body["hits"] else "、".join(body["hits"])}',
@@ -190,6 +197,36 @@ def main():
     open(os.path.join(OUT, '上傳清單.md'), 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
     print('\n'.join(lines[-14:]))
     print('\n全部檢查通過' if ok else '\n有項目需要處理，見上傳清單.md')
+    print('三個上傳檔案皆可直接上傳' if ready else '尚未全部可直接上傳：' + '、'.join(
+        x for x, c in [('第 6 節匿名連結', bool(a.url)), ('封面 PDF', cover[2]), ('AI 聲明書 PDF', aidecl[2])] if not c))
+
+
+def _docx_chunks(path):
+    """docx 的文字切成短句（去空白），用來核對 PDF 是否由同一份 docx 另存。"""
+    import docx
+    d = docx.Document(path)
+    texts = [p.text for p in d.paragraphs] + [c.text for t in d.tables for r in t.rows for c in r.cells]
+    out = []
+    for t in texts:
+        for x in re.split(r'[。；，、：（）\n]', re.sub(r'\s+', '', t)):
+            if len(x) >= 4 and not set(x) <= set('_＿'):
+                out.append(x)
+    return out
+
+
+def filled_status(docx_name, pdf_name, todo):
+    """團隊手填文件（封面、AI 聲明書）的上傳狀態：PDF 是否存在、是否還有空白欄位、內容是否與 docx 一致。"""
+    dp, pp = os.path.join(OUT, docx_name), os.path.join(OUT, pdf_name)
+    if not os.path.exists(pp):
+        return docx_name, todo, False
+    t = re.sub(r'\s+', '', ''.join(pg.get_text() for pg in pymupdf.open(pp)))
+    if '____' in t or '＿＿＿' in t:
+        return pdf_name, 'PDF 仍有未填寫的空白欄位，請填好 docx 後重新另存 PDF', False
+    if os.path.exists(dp):
+        miss = [x for x in _docx_chunks(dp) if x not in t]
+        if miss:
+            return pdf_name, f'PDF 與 {docx_name} 內容不同（例如「{miss[0]}」），docx 修改後請重新另存 PDF', False
+    return pdf_name, '可直接上傳（已填寫，內容與 docx 一致）', True
 
 
 def _title():

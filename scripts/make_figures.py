@@ -1,14 +1,16 @@
-"""報告用圖表（印刷版）：從 output/results_summary.json、output/tables/*.csv 與鄉鎮界重畫報告的圖 1–5。
+"""報告用圖表（印刷版）：從 output/results_summary.json、output/tables/*.csv 與鄉鎮界重畫報告的圖 1–5 與附錄圖 B1、B2。
 
 以報告中的實際寬度作圖（報告版面為 Letter、左右邊界 3.17 cm，文字寬 15.2 cm），字級 8–9.5 pt、300 dpi，
 放進 Word 後不再縮放，印出來的字級就是這裡設定的字級。另存同名向量 PDF，供 PDF 版報告替換點陣圖。估計程式（04、04b、04c、05）存下的同名草圖會被本程式覆寫；
 build_report.py 開頭會自動執行本程式。
 
-  圖 1 fig1_flood_risk_map.png          各鄉鎮淹水潛勢地圖（data/processed/town_flood_risk.csv）
-  圖 2 fig6_exante_coefficients.png     事前定價係數（json：ext.exante）
-  圖 3 fig5_event_study_stacked.png     堆疊事件研究：授信條件（json：model_b_stacked.event）
-  圖 4 fig7_price_event_study.png       堆疊事件研究：房價（json：prices.post_flood.event）
+  圖 1 fig0_framework.png              研究架構：研究問題、命題、模型與結果章節的對應（文字圖）
+  圖 2 fig9_lgd_theory.png             零損失成數上限：三種房型的違約損失率（json：calibration；table7_calibration.csv）
+  圖 3 fig1_flood_risk_map.png          各鄉鎮淹水潛勢地圖（data/processed/town_flood_risk.csv）
+  圖 4 fig5_event_study_stacked.png     堆疊事件研究：授信條件（json：model_b_stacked.event）
   圖 5 fig8_two_prices.png              兩種價格與尾端曝險（table7_calibration.csv）
+  圖 B1 fig6_exante_coefficients.png    事前定價係數（json：ext.exante），附錄
+  圖 B2 fig7_price_event_study.png      堆疊事件研究：房價（json：prices.post_flood.event），附錄
 """
 import json
 import os
@@ -28,10 +30,10 @@ CM = 1 / 2.54
 DPI = 300
 TEXT_W = 15.2  # 報告文字寬（cm）
 # 各圖在報告中的寬、高（cm）；build_report.py 依此放圖，不再縮放
-SIZE = {'fig1': (8.0, 8.2), 'fig6': (TEXT_W, 5.4), 'fig5': (TEXT_W, 9.4), 'fig7': (TEXT_W, 5.5), 'fig8': (TEXT_W, 5.5)}
+SIZE = {'fig0': (TEXT_W, 7.6), 'fig9': (TEXT_W, 5.0), 'fig1': (8.0, 8.2), 'fig6': (TEXT_W, 5.4), 'fig5': (TEXT_W, 9.4), 'fig7': (TEXT_W, 5.5), 'fig8': (TEXT_W, 5.5)}
 # 報告中出現的順序（pdf_vector_figures.py 依此把 PDF 內的點陣圖換成向量圖）
-REPORT_ORDER = ['fig1_flood_risk_map', 'fig6_exante_coefficients', 'fig5_event_study_stacked', 'fig7_price_event_study',
-                'fig8_two_prices']
+REPORT_ORDER = ['fig0_framework', 'fig9_lgd_theory', 'fig1_flood_risk_map', 'fig5_event_study_stacked', 'fig8_two_prices',
+                'fig6_exante_coefficients', 'fig7_price_event_study']
 BLUE, RED, GREY, LIGHT = '#2F5496', '#C0504D', '#7F7F7F', '#BFBFBF'
 
 
@@ -181,9 +183,95 @@ def fig8_two_prices():
     save(fig, 'fig8_two_prices.png')
 
 
+def fig0_framework(S):
+    """研究架構圖：每一列是一個研究問題，依序對應理論命題、實證模型與結果章節（座標單位為 cm）。"""
+    from matplotlib.patches import FancyBboxPatch
+    W, H = SIZE['fig0']
+    fig = plt.figure(figsize=(W * CM, H * CM))
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, W)
+    ax.set_ylim(0, H)
+    ax.set_axis_off()
+    cols = [(0.05, 3.3), (3.75, 3.0), (7.15, 6.1), (13.65, 1.5)]  # (左緣, 寬)
+    heads = ['研究問題（1.1）', '理論命題（2.1）', '實證模型與資料（2.2、2.4）', '結果']
+    fills = ['white', '#F2F2F2', '#DCE6F2', 'white']
+    edges = [GREY, GREY, BLUE, GREY]
+    n_pl = f'{S["prices"]["n_used"] / 1e4:.0f}'
+    rows = [
+        ['(1) 事前定價\n淹水潛勢較高的地區，\n房貸條件是否較差？', 'P1 利率較高\nP2 成數較低\nP3 透天厝反應最大',
+         '模型一　三重差分（式 3）\n同鄉鎮同季，透天厝、公寓相對電梯大廈\n的條件差距 × 淹水潛勢\n資料：聯徵鄉鎮 × 房型 × 季，2009–2026', '3.2 節'],
+        ['(2) 事後反應\n洪災後受災地區是否\n收緊或重新定價？', 'P4 洪災後\n更新淹水機率，\n重新定價',
+         '模型二　堆疊差異中之差異（式 4）\n2021、2023、2024、2025 年四次洪災，\n受災相對未受災鄉鎮的事件前後變化\n資料：聯徵＋國科會淹水災點', '3.3 節'],
+        ['(3) 擔保品價值\n房價本身是否反映\n淹水風險？', 'P1–P3 的前提：\n淹水風險使\n擔保品價值下降',
+         f'模型三　房價的三種比較\n同鄉鎮房型比較、同房型一樓相對樓上、\n洪災前後的房價變化\n資料：實價登錄約 {n_pl} 萬筆', '3.4 節'],
+        ['(4) 損失與承擔\n不加價是否理性？\n損失由誰承擔？', 'P5 成數低於\n零損失上限時，\n放款機構不加價',
+         '理論校準與壓力測試\n2025 年實際成數代入式 (1)(2)，估算\n屋主與放款機構的預期損失與尾端曝險\n情境：擔保品折價、350／650 mm 降雨', '3.5 節'],
+    ]
+
+    def box(x, y, w, h, text, fc='white', ec=GREY, bold=False, size=7.5):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle='round,pad=0,rounding_size=0.12', fc=fc, ec=ec, lw=0.6))
+        ax.text(x + w / 2, y + h / 2, text, ha='center', va='center', fontsize=size, linespacing=1.3,
+                fontweight='bold' if bold else 'normal')
+
+    def arrow(x0, x1, y0, y1=None):
+        ax.annotate('', xy=(x1, y0 if y1 is None else y1), xytext=(x0, y0),
+                    arrowprops=dict(arrowstyle='-|>', lw=0.7, color=GREY, mutation_scale=7, shrinkA=0, shrinkB=0))
+
+    top = H - 0.12
+    for (x, w), h in zip(cols, heads):
+        ax.text(x + w / 2, top - 0.22, h, ha='center', va='center', fontsize=8.5, fontweight='bold')
+    rh, gap = 1.42, 0.16
+    y = top - 0.5
+    for r in rows:
+        y -= rh
+        for k, ((x, w), txt) in enumerate(zip(cols, r)):
+            box(x, y, w, rh, txt, fills[k], edges[k], bold=(k == 3), size=8 if k == 3 else 7.5)
+            if k < 3:
+                arrow(x + w + 0.04, cols[k + 1][0] - 0.04, y + rh / 2)
+        y -= gap
+    bh = 0.62
+    yb = 0.06
+    box(cols[0][0], yb, cols[1][0] + cols[1][1] - cols[0][0], bh, '3.1 節　正向對照：同一設計能測到房型與所得的定價', 'white', GREY)
+    box(cols[2][0], yb, cols[3][0] + cols[3][1] - cols[2][0], bh, '3.6 節　比較三個模型與校準　→　第 4 節　結論與政策建議', '#DCE6F2', BLUE)
+    arrow(cols[3][0] + cols[3][1] / 2, cols[3][0] + cols[3][1] / 2, y + gap - 0.02, yb + bh + 0.02)
+    save(fig, 'fig0_framework.png')
+
+
+def fig9_lgd(S):
+    """式 (1) 的違約損失率與核貸成數：淺水、深水兩種情境下三種房型的零損失上限，並標出 2025 年的平均成數。"""
+    cal = S['calibration']
+    c, dl = cal['base']['c'], cal['delta']
+    t = pd.read_csv(os.path.join(TAB, 'table7_calibration.csv'), encoding='utf-8-sig').set_index('建物類別')
+    types = [('透天厝', '05', BLUE, '-'), ('公寓', '01', RED, '--'), ('電梯大廈', '02', GREY, '-.')]
+    th = np.linspace(50, 95, 451)
+    fig, axes = new('fig9', 1, 2, sharey=True)
+    for ax, s, title in zip(axes, [0, 1], ['淺水（0.5–1 公尺）', '深水（1 公尺以上）']):
+        for name, code, col, ls in types:
+            cap = (1 - c) * (1 - dl[code][s]) * 100
+            ax.plot(th, np.maximum(0, 1 - cap / th) * 100, color=col, ls=ls, label=name)
+            ltv = float(t.loc[name, '平均核貸成數 %'])
+            ax.plot(ltv, max(0.0, 1 - cap / ltv) * 100, 'o', color=col, ms=3.4, zorder=3)
+        ax.set_title(title)
+        ax.set_xlim(50, 95)
+        ax.set_xlabel('核貸成數 θ（%）')
+    cap = (1 - c) * (1 - dl['05'][1]) * 100
+    ltv = float(t.loc['透天厝', '平均核貸成數 %'])
+    lgd = (1 - cap / ltv) * 100
+    axes[1].annotate(f'透天厝平均成數 {ltv:.1f}%\nLGD = {lgd:.1f}%', xy=(ltv, lgd), xytext=(51, 23), fontsize=8,
+                     arrowprops=dict(arrowstyle='-', lw=0.5, color=GREY))
+    axes[1].annotate(f'零損失上限 {cap:.0f}%', xy=(cap, 0), xytext=(51, 11), fontsize=8,
+                     arrowprops=dict(arrowstyle='-', lw=0.5, color=GREY))
+    axes[0].set_ylabel('違約損失率 LGD（%）')
+    axes[0].set_ylim(-1, 36)
+    axes[0].legend(loc='upper left', handlelength=2.2)
+    save(fig, 'fig9_lgd_theory.png')
+
+
 def main():
     style()
     S = json.load(open(os.path.join(ROOT, 'output', 'results_summary.json'), encoding='utf-8'))
+    fig0_framework(S)
+    fig9_lgd(S)
     fig1_map()
     fig6_exante(S)
     fig5_stacked(S)
