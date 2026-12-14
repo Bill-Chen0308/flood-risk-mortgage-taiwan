@@ -85,7 +85,7 @@ python scripts/04b_extensions.py        # 正向對照、縣市層級推論、�
 python scripts/04c_house_prices.py      # 實價登錄房價 → table14、fig7（json 的 prices）
 python scripts/04d_event_placebo.py     # 假事件檢定 → table18（json 的 placebo）
 python scripts/05_calibrate_theory.py   # 兩種價格、壓力測試、鄉鎮指標 → table7、8、15–17、fig8（json 的 calibration）
-python scripts/make_submission.py --url （匿名資料包連結）  # build_report → export_pdf → pdf_vector_figures → clean_metadata，輸出到「最終結果」
+python scripts/make_submission.py [--url （匿名資料包連結）]  # build_report → export_pdf → pdf_vector_figures → clean_metadata，輸出到「最終結果」
 ```
 04 會重寫 results_summary.json，所以 04b、04c、04d、05 必須依序在 04 之後執行。
 報告用的圖由 make_figures.py 依報告實際寬度（文字寬 15.2 cm）、8–9.5 pt 字級畫成 300 dpi PNG 與向量 PDF；估計程式存下的同名圖只是草圖，會被覆寫。

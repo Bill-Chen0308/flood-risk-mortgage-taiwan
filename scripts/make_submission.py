@@ -8,15 +8,15 @@
 正文依官網 11/25 更新的「書面研究報告格式範本 - 正文」架構，第 6 節放研究重現資料包連結。
 
 用法（在專案根目錄，04–05 跑完之後）：
-  python scripts/make_submission.py                          # 第 6 節連結先留待補
-  python scripts/make_submission.py --url https://...         # 填入匿名資料包連結，重新產生正文
+  python scripts/make_submission.py --forbid 隊名 王小明 某某大學   # 不提供資料包連結（選填），第 6 節為說明文字
+  python scripts/make_submission.py --url https://...         # 提供匿名資料包連結，第 6 節放連結並產生 04 zip
   python scripts/make_submission.py --url https://... --forbid 隊名 王小明 某某大學   # 另外檢查這些字串不在正文中
 
 輸出：
   01_研究成果報告封面.docx      官方封面範本，已填研究主題與題目；團隊資料由團隊填寫後另存 PDF（已存在則不覆寫）
   02_研究成果報告正文.pdf       可直接上傳（每次重新產生）
   03_AI使用聲明書.docx          由團隊填寫團隊名稱與日期後另存 PDF（已存在則不覆寫）
-  04_研究重現資料包_匿名版.zip   不含任何姓名或帳號的程式包，供上傳到可匿名分享的空間
+  04_研究重現資料包_匿名版.zip   只在提供 --url 時產生：不含任何姓名或帳號的程式包，供上傳到可匿名分享的空間
   上傳清單.md                   上傳步驟與檢查結果
 團隊把 01、03 填好並另存為同名 PDF 後，上傳清單會核對 PDF 是否已填寫、內容是否與 docx 一致。
 """
@@ -133,10 +133,15 @@ def main():
         else:
             shutil.copyfile(os.path.join(ROOT, src), os.path.join(OUT, dst))
     zp = os.path.join(OUT, '04_研究重現資料包_匿名版.zip')
-    files = package(zp)
+    if a.url:
+        files = package(zp)
+        zhits = check_zip(zp, forbid)
+    else:
+        files, zhits = [], []
+        if os.path.exists(zp):
+            os.remove(zp)  # 不提供連結時不需要資料包，避免與上傳檔案混淆（需要時加 --url 重新產生）
 
     body = check_body(os.path.join(OUT, '02_研究成果報告正文.pdf'), forbid)
-    zhits = check_zip(zp, forbid)
     if a.url and 'github.com' in a.url.lower():
         body['hits'].append('連結是 GitHub 網址，帳號名稱可能可辨識身分')
 
@@ -145,7 +150,7 @@ def main():
                           '待團隊填寫團隊名稱、學校、成員姓名／科系／年級、指導教授後，於 Word「另存新檔」為同名 PDF 再上傳')
     aidecl = filled_status('03_AI使用聲明書.docx', '03_AI使用聲明書.pdf',
                            '待團隊填寫團隊名稱與日期後，另存同名 PDF 再上傳（官方範本沒有簽名欄）')
-    ready = ok and bool(a.url) and cover[2] and aidecl[2]
+    ready = ok and cover[2] and aidecl[2]
     lines = [
         '# 前瞻金融研究競賽：研究成果上傳清單',
         '',
@@ -154,31 +159,28 @@ def main():
         '## 系統欄位',
         '',
         f'- 研究題目：{_title()}',
-        f'- 研究重現資料包連結：{a.url or "（尚未提供；見下方第 4 項）"}',
+        f'- 研究重現資料包連結（選填）：{a.url or "不提供，欄位留空"}',
         '',
         '## 上傳檔案',
         '',
         '| 上傳項目 | 檔案 | 狀態 |',
         '|---|---|---|',
         f'| 研究成果報告封面 | {cover[0]} | {cover[1]} |',
-        f'| 研究成果報告正文 | 02_研究成果報告正文.pdf | {"可直接上傳" if a.url else "第 6 節連結待補；取得匿名連結後以 --url 重新產生"}（正文 {body["pages_body"]} 頁，全檔 {body["pages_total"]} 頁含參考文獻與附錄） |',
+        f'| 研究成果報告正文 | 02_研究成果報告正文.pdf | 可直接上傳（第 6 節：{"匿名資料包連結" if a.url else "不另提供連結，說明可經由主辦單位索取程式"}；正文 {body["pages_body"]} 頁，全檔 {body["pages_total"]} 頁含參考文獻與附錄） |',
         f'| AI 使用聲明書 | {aidecl[0]} | {aidecl[1]} |',
-        '| 研究重現資料包（非必要） | 04_研究重現資料包_匿名版.zip | 上傳到可匿名分享的空間，取得「知道連結者皆可下載」的連結 |',
+    ] + ([f'| 研究重現資料包（選填） | 04_研究重現資料包_匿名版.zip | 已上傳至匿名空間，系統欄位填上方連結 |'] if a.url else []) + [
         '',
-        '## 第 4 項：匿名資料包連結',
+        '## 研究重現資料包連結（選填）',
         '',
-        '正文不可出現可辨識身分的資訊，因此不使用掛在個人帳號下的 GitHub repo。請把 04_研究重現資料包_匿名版.zip 上傳到下列任一處：',
-        '',
-        '- OSF（osf.io）：建立專案並上傳 zip，在 Settings → View-only Links 建立連結並勾選 Anonymize，取得的連結不會顯示成員姓名（建議）。',
-        '- Google 雲端硬碟：用顯示名稱不含本名的帳號上傳，共用設定為「知道連結的任何人」可檢視（可下載）。',
-        '',
-        '取得連結後，在專案根目錄執行（把網址換成實際連結）：',
+        ('已提供匿名連結。' if a.url else '本次不提供。') +
+        '正文不可出現可辨識身分的資訊，因此不使用掛在個人帳號下的 GitHub repo。若要提供，OSF 自 2026/11/16 起已不能新建專案（無法再建立匿名檢視連結），'
+        '可改用 Zenodo（作者設為 Anonymous，以分享連結提供）或用名稱不含本名的帳號以 Google 雲端硬碟分享，再於專案根目錄執行：',
         '',
         '```',
         'python scripts/make_submission.py --url https://（匿名連結） --forbid （隊名） （成員姓名） （學校）',
         '```',
         '',
-        '這會重新產生 02_研究成果報告正文.pdf（第 6 節填入連結）並重跑檢查；已填寫的 01、03 不會被覆寫。',
+        '這會產生 04_研究重現資料包_匿名版.zip 並把連結放進正文第 6 節；已填寫的 01、03 不會被覆寫。',
         '',
         '## 自動檢查結果',
         '',
@@ -186,8 +188,8 @@ def main():
         f'- 正文頁數（不含參考文獻與附錄）：{body["pages_body"]} 頁（規定 8–12 頁）',
         f'- 正文 PDF 中繼資料：{"已清除" if not body["meta"] else body["meta"]}',
         f'- 正文可辨識身分字串（git 作者、信箱、帳號、本機路徑{"與 --forbid 字串" if a.forbid else ""}）：{"未發現" if not body["hits"] else "、".join(body["hits"])}',
-        f'- 資料包可辨識身分字串：{"未發現" if not zhits else zhits}',
-        f'- 資料包內容：{len(files)} 個檔案（程式、README、LICENSE、requirements.txt、資料說明；不含原始資料）',
+    ] + ([f'- 資料包可辨識身分字串：{"未發現" if not zhits else zhits}',
+          f'- 資料包內容：{len(files)} 個檔案（程式、README、LICENSE、requirements.txt、資料說明；不含原始資料）'] if a.url else []) + [
         f'- 正文內的連結：{"、".join(body["links"]) if body["links"] else "無"}',
         '',
         '團隊姓名、學校、隊名等字串只有在執行時以 --forbid 提供才會檢查；上傳前請再自行瀏覽正文一次。',
@@ -198,7 +200,7 @@ def main():
     print('\n'.join(lines[-14:]))
     print('\n全部檢查通過' if ok else '\n有項目需要處理，見上傳清單.md')
     print('三個上傳檔案皆可直接上傳' if ready else '尚未全部可直接上傳：' + '、'.join(
-        x for x, c in [('第 6 節匿名連結', bool(a.url)), ('封面 PDF', cover[2]), ('AI 聲明書 PDF', aidecl[2])] if not c))
+        x for x, c in [('封面 PDF', cover[2]), ('AI 聲明書 PDF', aidecl[2])] if not c))
 
 
 def _docx_chunks(path):

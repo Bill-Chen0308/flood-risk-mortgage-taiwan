@@ -50,11 +50,11 @@ python scripts/04b_extensions.py         # 正向對照、縣市層級推論、�
 python scripts/04c_house_prices.py       # 實價登錄房價，約 8 分鐘
 python scripts/04d_event_placebo.py      # 假事件檢定（事件季提前 8 季），約 1 分鐘
 python scripts/05_calibrate_theory.py    # 理論校準、壓力測試、鄉鎮淹水授信指標
-python scripts/make_submission.py --url （匿名資料包連結）   # 產生正文、封面、AI 使用聲明書與匿名資料包，存於「最終結果」
+python scripts/make_submission.py --forbid （隊名） （姓名）  # 產生正文、封面、AI 使用聲明書，存於「最終結果」；加 --url （匿名連結）才放連結並產生匿名資料包
 ```
 
 `make_submission.py` 依序執行 `build_report.py`（繪圖並產生正文、封面與 AI 使用聲明書 .docx）、`export_pdf.ps1`（Word 轉 PDF）、
-`pdf_vector_figures.py`（圖換成向量圖）與 `clean_metadata.py`（清除中繼資料），再把上傳檔案、匿名資料包與上傳清單存到 `最終結果/`，
+`pdf_vector_figures.py`（圖換成向量圖）與 `clean_metadata.py`（清除中繼資料），再把上傳檔案、上傳清單（有 `--url` 時另含匿名資料包）存到 `最終結果/`，
 並檢查正文頁數與正文中是否出現可辨識身分的字串（競賽規定正文不得有隊名、姓名、學校等資訊）。
 
 04 會重寫整個 `results_summary.json`，所以 04b、04c、04d、05 必須在 04 之後依序執行。
